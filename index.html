@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SharePoint Filter Widget</title>
+<style>
+  :root{
+    --brand:#0A66C2;
+    --brand-600:#0a5bb0;
+    --ink:#0f172a;
+    --muted:#6b7280;
+    --bg:#ffffff;
+    --card:#ffffff;
+    --chip:#eef6ff;
+    --chip-text:#0a396b;
+    --border:#e5e7eb;
+    --radius:16px;
+    --shadow:0 6px 24px rgba(2, 16, 40, 0.08);
+    --focus: 0 0 0 3px rgba(10,102,194,0.25);
+  }
+
+  /* Font stack prefers Century Gothic on Windows + SharePoint, falls back safely */
+  html, body { height:100%; }
+  body{
+    margin:0;
+    font-family: "Century Gothic", CenturyGothic, AppleGothic, "Segoe UI", Arial, Helvetica, sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+  }
+
+  .wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:24px 20px 40px;
+  }
+
+  .title{
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:0.2px;
+    margin:0 0 8px 0;
+  }
+  .subtitle{
+    margin:0 0 18px 0;
+    color:var(--muted);
+    font-weight:500;
+  }
+
+  .panel{
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:16px;
+  }
+
+  .filters{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+  @media(min-width:860px){
+    .filters{ grid-template-columns: 1fr 1fr; }
+  }
+
+  .group{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .group-label{
+    font-size:13px;
+    color:var(--muted);
+    font-weight:700;
+    letter-spacing:.3px;
+    text-transform:uppercase;
+  }
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .chip{
+    appearance:none;
+    border:1px solid var(--border);
+    background:var(--chip);
+    color:var(--ink);
+    padding:8px 12px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .04s ease, background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .chip[aria-pressed="true"]{
+    background:var(--brand);
+    color:#fff;
+    border-color:var(--brand);
+  }
+  .chip:focus-visible{ outline:none; box-shadow:var(--focus); }
+
+  .search-row{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+    flex-wrap:wrap;
+  }
+  .input{
+    flex:1 1 240px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:10px 12px;
+    font-size:15px;
+  }
+  .input:focus{ outline:none; box-shadow:var(--focus); border-color:var(--brand-600); }
+  .btn{
+    appearance:none;
+    border:none;
+    background:var(--brand);
+    color:#fff;
+    border-radius:12px;
+    padding:10px 14px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(10,102,194,.20);
+  }
+  .btn:hover{ background:var(--brand-600); }
+  .btn:focus-visible{ outline:none; box-shadow:var(--focus); }
+  .btn.secondary{
+    background:#fff;
+    color:var(--brand);
+    border:1px solid var(--brand);
+    box-shadow:none;
+  }
+  .btn.secondary:hover{
+    background:#f7fbff;
+  }
+
+  .results-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin:18px 0 10px;
+    flex-wrap:wrap;
+  }
+  .count{
+    color:var(--muted);
+    font-weight:600;
+  }
+  .clear-btn{
+    background:transparent;
+    color:var(--brand);
+    border:none;
+    font-weight:700;
+    cursor:pointer;
+    padding:6px 8px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+  @media(min-width:680px){
+    .grid{ grid-template-columns:1fr 1fr; }
+  }
+  @media(min-width:980px){
+    .grid{ grid-template-columns:1fr 1fr 1fr; }
+  }
+
+  .card{
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:14px;
+    background:var(--card);
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .card .name{
+    font-size:16px;
+    font-weight:700;
+    line-height:1.2;
+  }
+  .tagrow{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .tag{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+    background:#f2f4f7;
+    color:#0a2640;
+  }
+  .tag svg{ width:14px; height:14px; }
+  .meta{
+    color:var(--muted);
+    font-size:12px;
+    margin-top:-4px;
+  }
+  .actions{
+    display:flex;
+    gap:8px;
+    margin-top:auto;
+  }
+  .link{
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 12px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    font-weight:700;
+    color:var(--brand);
+    background:#fff;
+  }
+  .link:hover{ background:#f7fbff; border-color:var(--brand); }
+
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    padding:24px 8px;
+    border:2px dashed var(--border);
+    border-radius:16px;
+  }
+
+  /* Modal */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(15,23,42,.45);
+    display:none; align-items:center; justify-content:center; z-index:9999;
+  }
+  .modal{
+    background:#fff; width:min(640px, 92vw);
+    border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.25);
+    border:1px solid var(--border);
+    overflow:hidden;
+  }
+  .modal header{
+    padding:14px 16px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .modal h3{ margin:0; font-size:18px; font-weight:800; }
+  .modal .body{ padding:16px; display:grid; gap:12px; }
+  .form-row{ display:grid; gap:8px; }
+  .label{ font-size:13px; font-weight:700; color:var(--muted); }
+  select, input[type="text"], input[type="url"], input[type="file"]{
+    border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:14px;
+  }
+  select:focus, input:focus{ outline:none; box-shadow:var(--focus); border-color:var(--brand-600); }
+  .modal footer{ padding:14px 16px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+  .close-x{
+    appearance:none; border:none; background:transparent; cursor:pointer; font-size:20px; line-height:1;
+    color:var(--muted); padding:6px 8px; border-radius:8px;
+  }
+  .close-x:hover{ background:#f3f4f6; }
+
+  /* Hide on print */
+  @media print{
+    .panel, .search-row, .results-row .clear, .modal-backdrop { display:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1 class="title">Resources Browser</h1>
+  <p class="subtitle">Filter by role, team, or type. Add a file or paste a SharePoint link when you are ready.</p>
+
+  <div class="panel" aria-label="Filters">
+    <div class="filters">
+      <div class="group" data-group="role">
+        <div class="group-label">Role</div>
+        <div class="chips">
+          <button class="chip" data-value="AD" aria-pressed="false">AD</button>
+          <button class="chip" data-value="AE" aria-pressed="false">AE</button>
+        </div>
+      </div>
+
+      <div class="group" data-group="team">
+        <div class="group-label">Team</div>
+        <div class="chips">
+          <button class="chip" data-value="NAMER" aria-pressed="false">NAMER</button>
+          <button class="chip" data-value="EMEAL" aria-pressed="false">EMEAL</button>
+          <button class="chip" data-value="APAC" aria-pressed="false">APAC</button>
+        </div>
+      </div>
+
+      <div class="group" data-group="type">
+        <div class="group-label">Resource Type</div>
+        <div class="chips">
+          <button class="chip" data-value="PDF" aria-pressed="false">PDF</button>
+          <button class="chip" data-value="PPT" aria-pressed="false">PPT</button>
+          <button class="chip" data-value="DOC" aria-pressed="false">DOC</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-row" role="search">
+      <input id="q" class="input" type="search" placeholder="Search by name" aria-label="Search resources by name" />
+      <button class="btn secondary" id="clear">Clear filters</button>
+      <button class="btn" id="addBtn">Add resource</button>
+    </div>
+  </div>
+
+  <div class="results-row">
+    <div class="count" id="countLabel">Showing 0 items</div>
+  </div>
+
+  <div class="grid" id="grid" aria-live="polite" aria-busy="false"></div>
+  <div class="empty" id="empty" style="display:none;">No results. Adjust filters or add a resource.</div>
+</div>
+
+<!-- Add Resource Modal -->
+<div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header>
+      <h3 id="modalTitle">Add Resource</h3>
+      <button class="close-x" id="closeModal" aria-label="Close">×</button>
+    </header>
+    <div class="body">
+      <div class="form-row">
+        <label class="label" for="resName">Name</label>
+        <input id="resName" type="text" placeholder="Example — Value Review Playbook" />
+      </div>
+
+      <div class="form-row">
+        <label class="label" for="resRole">Role</label>
+        <select id="resRole">
+          <option value="">Select role</option>
+          <option value="AD">AD</option>
+          <option value="AE">AE</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="label" for="resTeam">Team</label>
+        <select id="resTeam">
+          <option value="">Select team</option>
+          <option value="NAMER">NAMER</option>
+          <option value="EMEAL">EMEAL</option>
+          <option value="APAC">APAC</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="label" for="resType">Type</label>
+        <select id="resType">
+          <option value="">Select type</option>
+          <option value="PDF">PDF</option>
+          <option value="PPT">PPT</option>
+          <option value="DOC">DOC</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="label" for="resUrl">SharePoint Link (paste URL) or choose a file</label>
+        <input id="resUrl" type="url" placeholder="https://contoso.sharepoint.com/..." />
+        <input id="resFile" type="file" />
+        <small class="meta">If you choose a local file, the widget will use a temporary browser link for testing. Replace with a SharePoint URL for teammates.</small>
+      </div>
+    </div>
+    <footer>
+      <button class="btn secondary" id="cancelAdd">Cancel</button>
+      <button class="btn" id="saveAdd">Save</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function(){
+  const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand');
+
+  /** ------------------ Data ------------------ */
+  const STORAGE_KEY = 'sp-filter-widget-items-v1';
+
+  /** Dummy seed items. Replace URLs with real SharePoint links when ready. */
+  const seed = [
+    { id: uid(), name: "AD Kickoff Deck", role:"AD", team:"NAMER", type:"PPT", url:"#", addedAt: Date.now()-86400000*5 },
+    { id: uid(), name: "AE Discovery Guide", role:"AE", team:"EMEAL", type:"PDF", url:"#", addedAt: Date.now()-86400000*2 },
+    { id: uid(), name: "Commercial Milestones One Pager", role:"AD", team:"APAC", type:"DOC", url:"#", addedAt: Date.now()-86400000*15 },
+    { id: uid(), name: "Executive Engagement Brief", role:"AE", team:"NAMER", type:"DOC", url:"#", addedAt: Date.now()-86400000*1 },
+    { id: uid(), name: "Value Review Template", role:"AD", team:"EMEAL", type:"PPT", url:"#", addedAt: Date.now()-86400000*9 },
+  ];
+
+  let items = load() || seedAndPersist();
+
+  function seedAndPersist(){
+    persist(seed);
+    return seed.slice();
+  }
+
+  function persist(data){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+  function load(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ return null; }
+  }
+  function uid(){
+    return 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+
+  /** ------------------ State ------------------ */
+  const state = {
+    role: new Set(),
+    team: new Set(),
+    type: new Set(),
+    q: ""
+  };
+
+  /** ------------------ Elements ------------------ */
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const countLabel = document.getElementById('countLabel');
+  const clearBtn = document.getElementById('clear');
+  const qInput = document.getElementById('q');
+  const addBtn = document.getElementById('addBtn');
+
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const closeModalBtn = document.getElementById('closeModal');
+  const cancelAddBtn = document.getElementById('cancelAdd');
+  const saveAddBtn = document.getElementById('saveAdd');
+
+  const resName = document.getElementById('resName');
+  const resRole = document.getElementById('resRole');
+  const resTeam = document.getElementById('resTeam');
+  const resType = document.getElementById('resType');
+  const resUrl  = document.getElementById('resUrl');
+  const resFile = document.getElementById('resFile');
+
+  /** ------------------ UI Bindings ------------------ */
+  document.querySelectorAll('.group').forEach(groupEl=>{
+    const groupName = groupEl.dataset.group; // role | team | type
+    groupEl.querySelectorAll('.chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        const val = chip.dataset.value;
+        toggleChip(chip);
+        const set = state[groupName];
+        if (chip.getAttribute('aria-pressed') === 'true') set.add(val);
+        else set.delete(val);
+        render();
+      });
+    });
+  });
+
+  clearBtn.addEventListener('click', ()=>{
+    ['role','team','type'].forEach(g=>{
+      state[g].clear();
+      document.querySelectorAll(`.group[data-group="${g}"] .chip`).forEach(c=>c.setAttribute('aria-pressed','false'));
+    });
+    qInput.value = '';
+    state.q = '';
+    render();
+  });
+
+  qInput.addEventListener('input', (e)=>{
+    state.q = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  addBtn.addEventListener('click', openModal);
+  closeModalBtn.addEventListener('click', closeModal);
+  cancelAddBtn.addEventListener('click', closeModal);
+
+  saveAddBtn.addEventListener('click', async ()=>{
+    const name = resName.value.trim();
+    const role = resRole.value;
+    const team = resTeam.value;
+    const type = resType.value;
+    let url = resUrl.value.trim();
+
+    if (!name || !role || !team || !type || (!url && !resFile.files[0])) {
+      alert("Please complete all fields or choose a file.");
+      return;
+    }
+
+    if (!url && resFile.files[0]) {
+      // Create a temporary local URL so you can test immediately
+      url = URL.createObjectURL(resFile.files[0]);
+    }
+
+    const newItem = { id: uid(), name, role, team, type, url, addedAt: Date.now() };
+    items.unshift(newItem);
+    persist(items);
+    closeModal();
+    render();
+  });
+
+  modalBackdrop.addEventListener('click', (e)=>{
+    if (e.target === modalBackdrop) closeModal();
+  });
+
+  function openModal(){
+    modalBackdrop.style.display = 'flex';
+    modalBackdrop.setAttribute('aria-hidden','false');
+    // Reset form
+    resName.value = '';
+    resRole.value = '';
+    resTeam.value = '';
+    resType.value = '';
+    resUrl.value = '';
+    resFile.value = '';
+    // Focus first input
+    setTimeout(()=>resName.focus(), 50);
+  }
+  function closeModal(){
+    modalBackdrop.style.display = 'none';
+    modalBackdrop.setAttribute('aria-hidden','true');
+  }
+
+  function toggleChip(chip){
+    const pressed = chip.getAttribute('aria-pressed') === 'true';
+    chip.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+  }
+
+  /** ------------------ Render ------------------ */
+  function render(){
+    grid.setAttribute('aria-busy','true');
+    const filtered = applyFilters(items, state);
+    countLabel.textContent = `Showing ${filtered.length} item${filtered.length===1?'':'s'}`;
+
+    grid.innerHTML = '';
+    if (filtered.length === 0){
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      filtered.forEach(it=>grid.appendChild(card(it)));
+    }
+    grid.setAttribute('aria-busy','false');
+  }
+
+  function applyFilters(list, s){
+    return list
+      .filter(it => s.role.size ? s.role.has(it.role) : true)
+      .filter(it => s.team.size ? s.team.has(it.team) : true)
+      .filter(it => s.type.size ? s.type.has(it.type) : true)
+      .filter(it => s.q ? it.name.toLowerCase().includes(s.q) : true)
+      .sort((a,b)=> b.addedAt - a.addedAt); // newest first
+  }
+
+  function iconFor(type){
+    // Simple inline SVGs for PDF/PPT/DOC
+    const common = `width="16" height="16" viewBox="0 0 24 24" fill="${brand.trim()}" aria-hidden="true"`;
+    if (type === 'PDF') return `<svg ${common}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path fill="#fff" d="M14 2v6h6"/><text x="7" y="18" font-size="8" font-family="Arial" fill="#fff" font-weight="700">PDF</text></svg>`;
+    if (type === 'PPT') return `<svg ${common}><path d="M4 3h16v18H4z"/><text x="6" y="16" font-size="8" font-family="Arial" fill="#fff" font-weight="700">PPT</text></svg>`;
+    return `<svg ${common}><rect x="4" y="3" width="16" height="18" rx="2"/><text x="6" y="16" font-size="8" font-family="Arial" fill="#fff" font-weight="700">DOC</text></svg>`;
+  }
+
+  function card(it){
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div class="name">${escapeHtml(it.name)}</div>
+      <div class="tagrow">
+        <span class="tag" title="Type">${iconFor(it.type)} ${it.type}</span>
+        <span class="tag" title="Role">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="${brand.trim()}" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22c0-4 4-7 8-7s8 3 8 7"/></svg>
+          ${it.role}
+        </span>
+        <span class="tag" title="Team">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="${brand.trim()}" aria-hidden="true"><path d="M3 11h18v2H3zM3 6h18v2H3zM3 16h18v2H3z"/></svg>
+          ${it.team}
+        </span>
+      </div>
+      <div class="meta">Added ${timeAgo(it.addedAt)}</div>
+      <div class="actions">
+        <a class="link" href="${it.url}" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${brand.trim()}" aria-hidden="true"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14z"/><path d="M5 5h6V3H3v8h2z"/><path d="M19 19h-6v2h8v-8h-2z"/></svg>
+          Open
+        </a>
+        <button class="link" data-del="${it.id}" title="Remove for this browser">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${brand.trim()}" aria-hidden="true"><path d="M6 7h12l-1 14H7L6 7zm3-3h6l1 2H8l1-2z"/></svg>
+          Remove
+        </button>
+      </div>
+    `;
+    el.querySelector('[data-del]').addEventListener('click', ()=>{
+      items = items.filter(x=>x.id !== it.id);
+      persist(items);
+      render();
+    });
+    return el;
+  }
+
+  function timeAgo(ts){
+    const s = Math.floor((Date.now()-ts)/1000);
+    if (s < 60) return "just now";
+    const m = Math.floor(s/60);
+    if (m < 60) return `${m} min${m>1?'s':''} ago`;
+    const h = Math.floor(m/60);
+    if (h < 24) return `${h} hr${h>1?'s':''} ago`;
+    const d = Math.floor(h/24);
+    return `${d} day${d>1?'s':''} ago`;
+  }
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, (m)=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
+  }
+
+  // Initial render
+  render();
+})();
+</script>
+</body>
+</html>
